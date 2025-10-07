@@ -1,0 +1,87 @@
+{
+  "instructions": "Build a full-stack web app with React (frontend) + Node/Express (backend) + Vite for bundling. The app should let users generate images using either Google Gemini API or OpenAI Images API. Only these two providers are allowed. Users can also enter their own API key to override the server’s keys.",
+  "features": {
+    "providers": [
+      "Google Gemini (GEMINI_API_KEY)",
+      "OpenAI (OPENAI_API_KEY)",
+      "User-provided key (Google or OpenAI)"
+    ],
+    "ui": {
+      "providerButtons": [
+        "Use Google Gemini (Server Key)",
+        "Use OpenAI (Server Key)",
+        "Use My Own API Key"
+      ],
+      "sizeOptions": [
+        "1500x500 (banner)",
+        "512x512 (square/sticker)"
+      ],
+      "imageUpload": true,
+      "preview": "When user selects 1500x500, show a wide preview box. When user selects 512x512, show a square preview box.",
+      "promptInput": "User can write prompt to edit or generate image.",
+      "stickerButton": "Turn this into a sticker (remove background)."
+    },
+    "backend": {
+      "routes": [
+        {
+          "path": "/api/generate-image",
+          "method": "POST",
+          "description": "Accepts { provider, prompt, size, baseImage?, userApiKey? }. If provider=gemini, use userApiKey if provided else process.env.GEMINI_API_KEY. If provider=openai, use userApiKey if provided else process.env.OPENAI_API_KEY.",
+          "providers": {
+            "google_gemini": {
+              "url": "https://generativelanguage.googleapis.com/v1beta/models/imagegeneration:generate",
+              "headers": {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer API_KEY"
+              },
+              "body": {
+                "prompt": "the user prompt here",
+                "size": "1500x500 or 512x512"
+              },
+              "response": "Base64-encoded image"
+            },
+            "openai": {
+              "url": "https://api.openai.com/v1/images/generations",
+              "headers": {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer API_KEY"
+              },
+              "body": {
+                "model": "gpt-image-1",
+                "prompt": "the user prompt here",
+                "size": "1500x500 or 512x512"
+              },
+              "response": "JSON with data[0].b64_json"
+            }
+          }
+        },
+        {
+          "path": "/api/remove-background",
+          "method": "POST",
+          "description": "Accepts an uploaded image (base64). Uses a background-removal library (like rembg or an equivalent Node.js package). Returns a transparent PNG as base64."
+        }
+      ],
+      "errorHandling": "If provider is not configured and no userApiKey is given, return a friendly error: 'API key not set, please use your own key.'"
+    },
+    "logic": {
+      "sizes": "Hardcode only two sizes: 1500x500 and 512x512. No other sizes should be accepted.",
+      "resizing": "If user uploads image and only changes size without prompt, stretch image to target size without altering content.",
+      "backgroundRemoval": "Sticker button removes background and returns a PNG with transparency."
+    },
+    "deployment": {
+      "platforms": [
+        "Render",
+        "Vercel"
+      ],
+      "envVars": [
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY"
+      ]
+    }
+  },
+  "techStack": {
+    "frontend": "React + Vite + TailwindCSS",
+    "backend": "Node.js + Express",
+    "extras": "Use multer or base64 for image upload, return base64 or URL to frontend. Handle errors gracefully."
+  }
+}
